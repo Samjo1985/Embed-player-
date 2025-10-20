@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Embedded Video Player with Ad Block Toggle</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden;
+  }
+  #playerContainer {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+  }
+  video, iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #000;
+    object-fit: contain;
+  }
+  .controls {
+    position: absolute;
+    bottom: 15px;
+    left: 15px;
+    display: flex;
+    gap: 10px;
+    z-index: 1000;
+  }
+  button, label {
+    background: rgba(0,0,0,0.6);
+    border: 1px solid #fff;
+    color: #fff;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  input[type="checkbox"] {
+    transform: scale(1.2);
+    margin-right: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div id="playerContainer">
+  <iframe id="videoIframe" src="https://dlhd.dad/stream/stream-346.php" sandbox="allow-same-origin allow-scripts allow-presentation" allowfullscreen></iframe>
+</div>
+
+<div class="controls">
+  <button id="unmuteBtn" disabled>Unmute (Iframe)</button>
+  <button id="fullscreenBtn">Fullscreen</button>
+  <label>
+    <input type="checkbox" id="adblockToggle" checked />
+    Enable Ad Blocker
+  </label>
+</div>
+
+<script>
+  const playerContainer = document.getElementById('playerContainer');
+  const videoIframe = document.getElementById('videoIframe');
+  const unmuteBtn = document.getElementById('unmuteBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const adblockToggle = document.getElementById('adblockToggle');
+
+  // Since we are embedding an iframe with external URL, unmute button is disabled because
+  // we cannot control iframe audio directly due to cross-origin restrictions.
+  // If you control the embedded page's code, you could implement postMessage API to communicate.
+  // For now, disable unmute button for iframe mode.
+  
+  // Toggle between iframe (ad blocker enabled) and video element (ad blocker disabled)
+  adblockToggle.addEventListener('change', () => {
+    if (adblockToggle.checked) {
+      // Ad block enabled via sandboxed iframe
+      playerContainer.innerHTML = `
+        <iframe 
+          id="videoIframe" 
+          src="https://dlhd.dad/stream/stream-346.php" 
+          sandbox="allow-same-origin allow-scripts allow-presentation" 
+          allowfullscreen
+          style="width: 100%; height: 100%; border: none; background: black; object-fit: contain;">
+        </iframe>`;
+      unmuteBtn.disabled = true; // Can't unmute iframe audio
+    } else {
+      // Ad block disabled, use video element for direct control
+      playerContainer.innerHTML = `
+        <video id="customVideo" muted autoplay playsinline controls style="width: 100%; height: 100%; background: black; object-fit: contain;">
+          <source src="https://dlhd.dad/stream/stream-346.php" type="video/mp4" />
+          Sorry, your browser doesn't support the video tag.
+        </video>`;
+      unmuteBtn.disabled = false;
+    }
+  });
+
+  // Unmute button for video element
+  unmuteBtn.addEventListener('click', () => {
+    const video = document.getElementById('customVideo');
+    if (video) {
+      video.muted = false;
+      video.volume = 1;
+      video.play().catch(console.warn);
+    }
+  });
+
+  // Fullscreen button toggles entire player container
+  fullscreenBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      playerContainer.requestFullscreen().catch(err => {
+        console.error(`Error attempting to enable fullscreen: ${err.message}`);
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  // Initialize with ad blocker enabled (iframe)
+  adblockToggle.dispatchEvent(new Event('change'));
+</script>
+
+</body>
+</html>
